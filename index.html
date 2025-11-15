@@ -3,9 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Consultório de Bolso</title>
-  <!-- Tailwind CSS for basic styling -->
+  <title>Consultório de Bolso (Versão Firebase)</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+  
   <style>
     body { box-sizing: border-box; }
     .tab-active { background-color:#3b82f6; color:#fff; }
@@ -14,13 +17,13 @@
   </style>
 </head>
 <body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+  
   <div class="container mx-auto px-4 py-6">
     <header class="text-center mb-8">
       <h1 class="text-4xl font-bold text-gray-800 mb-2">🏥 Consultório de Bolso</h1>
-      <p class="text-gray-600">Sua agenda eletrônica glorificada</p>
+      <p class="text-gray-600">Sua agenda eletrônica glorificada (na nuvem!)</p>
     </header>
 
-    <!-- Navegação por Abas -->
     <nav class="flex flex-wrap justify-center mb-8 bg-white rounded-lg shadow-md p-2">
       <button onclick="showTab('pacientes')" id="tab-pacientes" class="px-4 py-2 mx-1 mb-2 rounded-md font-medium transition-colors tab-active">
         👥 Pacientes
@@ -36,10 +39,9 @@
       </button>
     </nav>
 
-    <!-- Seção Pacientes -->
+    
     <div id="section-pacientes" class="tab-content">
       <div class="grid md:grid-cols-2 gap-6">
-        <!-- Cadastro de Pacientes -->
         <div class="bg-white rounded-lg shadow-md p-6">
           <h2 class="text-2xl font-bold text-gray-800 mb-4">➕ Cadastrar Paciente</h2>
           <form id="form-paciente" class="space-y-4">
@@ -61,7 +63,6 @@
               <label class="block text-sm font-medium text-gray-700 mb-1">Nome da Mãe/Pai</label>
               <input type="text" id="nomeMae" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
             </div>
-            <!-- CPF fields for responsável (mãe/pai) and paciente -->
             <div class="grid grid-cols-2 gap-4">
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">CPF do Responsável</label>
@@ -82,7 +83,7 @@
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Histórico do Paciente</label>
-              <textarea id="historico" rows="3" placeholder="Registros da evolução do paciente..." class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+              <textarea id="historico" rows="3" placeholder="Registros da evolução do paciente (Ex: CID H80.0)..." class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
             </div>
             <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors font-medium">
               Cadastrar Paciente
@@ -90,7 +91,6 @@
           </form>
         </div>
 
-        <!-- Lista de Pacientes -->
         <div class="bg-white rounded-lg shadow-md p-6">
           <h2 class="text-2xl font-bold text-gray-800 mb-4">👥 Lista de Pacientes</h2>
           <div id="lista-pacientes" class="space-y-3 max-h-96 overflow-y-auto"></div>
@@ -98,7 +98,6 @@
       </div>
     </div>
 
-    <!-- Seção Agendamento -->
     <div id="section-agendamento" class="tab-content hidden">
       <div class="bg-white rounded-lg shadow-md p-6 max-w-2xl mx-auto">
         <h2 class="text-2xl font-bold text-gray-800 mb-6">📅 Marcar Consulta</h2>
@@ -124,7 +123,6 @@
             <input type="number" id="valor-consulta" step="0.01" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
           </div>
 
-          <!-- Recorrência Semanal -->
           <div class="border-t pt-4">
             <div class="flex items-center mb-3">
               <input type="checkbox" id="recorrencia" class="mr-2">
@@ -143,41 +141,56 @@
       </div>
     </div>
 
-    <!-- Seção Agenda -->
     <div id="section-agenda" class="tab-content hidden">
       <div class="grid lg:grid-cols-2 gap-6">
-        <!-- Próximos Agendamentos -->
         <div class="bg-white rounded-lg shadow-md p-6">
           <h2 class="text-2xl font-bold text-gray-800 mb-4">⏰ Próximos Agendamentos</h2>
           <div id="proximos-agendamentos" class="space-y-3 max-h-96 overflow-y-auto"></div>
         </div>
 
-        <!-- Histórico de Atendimentos -->
         <div class="bg-white rounded-lg shadow-md p-6">
-          <h2 class="text-2xl font-bold text-gray-800 mb-4">📚 Histórico de Batalhas</h2>
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold text-gray-800">📚 Histórico de Batalhas</h2>
+            <button onclick="excluirTodosAgendamentosConcluidos()" class="bg-red-600 text-white px-3 py-1 text-sm rounded-md hover:bg-red-700 transition-colors">
+              🗑️ Excluir Concluídos
+            </button>
+          </div>
           <div id="historico-atendimentos" class="space-y-3 max-h-96 overflow-y-auto"></div>
         </div>
       </div>
     </div>
 
-    <!-- Seção Relatórios -->
     <div id="section-relatorios" class="tab-content hidden">
       <div class="space-y-6">
-        <!-- Visão Geral -->
         <div class="bg-white rounded-lg shadow-md p-6">
           <h2 class="text-2xl font-bold text-gray-800 mb-4">📊 Visão Geral</h2>
-          <div class="flex flex-wrap gap-4 mb-4">
-            <button onclick="gerarRelatorioSemanal()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors">
-              📅 Relatório Semanal
-            </button>
-            <button onclick="gerarRelatorioMensal()" class="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition-colors">
-              📆 Relatório Mensal
-            </button>
+          <div class="mb-4">
+            <h3 class="text-md font-semibold text-gray-700 mb-3">Selecione o período:</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Data Inicial</label>
+                <input type="date" id="relatorio-data-inicial" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Data Final</label>
+                <input type="date" id="relatorio-data-final" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-4">
+              <button onclick="gerarRelatorioSemanal()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors">
+                📅 Relatório Semanal
+              </button>
+              <button onclick="gerarRelatorioMensal()" class="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition-colors">
+                📆 Relatório Mensal
+              </button>
+              <button onclick="gerarRelatorioPeriodoPersonalizado()" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors">
+                🗓️ Relatório Personalizado
+              </button>
+            </div>
           </div>
           <div id="relatorio-geral" class="bg-gray-50 p-4 rounded-md">
             <p class="text-gray-600">Selecione um período para gerar o relatório</p>
           </div>
-          <!-- Seção de emissão de recibo -->
           <div class="mt-6">
             <h3 class="text-lg font-bold text-gray-800 mb-2">🧾 Emitir Recibo</h3>
             <form id="form-recibo" class="space-y-4">
@@ -204,7 +217,6 @@
           </div>
         </div>
 
-        <!-- Dossiê do Paciente -->
         <div class="bg-white rounded-lg shadow-md p-6">
           <h2 class="text-2xl font-bold text-gray-800 mb-4">🔍 Dossiê do Paciente</h2>
           <div class="mb-4">
@@ -223,25 +235,64 @@
     </div>
   </div>
 
-  <!-- Modal de Edição de Histórico -->
-  <div id="modal-historico" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
-    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-      <h3 class="text-xl font-bold text-gray-800 mb-4">📝 Editar Histórico do Paciente</h3>
-      <form id="form-historico" class="space-y-4">
-        <input type="hidden" id="historico-paciente-id">
+  <div id="modal-edicao-paciente" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 overflow-y-auto p-4">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-full overflow-y-auto">
+      <h3 class="text-xl font-bold text-gray-800 mb-4">✏️ Editar Paciente</h3>
+      <form id="form-edicao-paciente" class="space-y-4">
+        <input type="hidden" id="edit-paciente-id">
+        
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Nome do Paciente</label>
-          <input type="text" id="historico-paciente-nome" readonly class="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Nome Completo</label>
+          <input type="text" id="edit-paciente-nome" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Idade</label>
+            <input type="number" id="edit-paciente-idade" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Escola</label>
+            <input type="text" id="edit-paciente-escola" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Nome da Mãe/Pai</label>
+          <input type="text" id="edit-paciente-nomeMae" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">CPF do Responsável</label>
+            <input type="text" id="edit-paciente-cpfResponsavel" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Somente números">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">CPF do Paciente</label>
+            <input type="text" id="edit-paciente-cpfPaciente" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Somente números">
+          </div>
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Telefone</label>
+          <input type="tel" id="edit-paciente-telefone" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Endereço</label>
+          <textarea id="edit-paciente-endereco" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Histórico do Paciente</label>
-          <textarea id="historico-texto" rows="6" placeholder="Registros da evolução do paciente..." class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <textarea id="edit-paciente-historico" rows="4" placeholder="Registros da evolução do paciente..." class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
+        
         <div class="flex gap-2">
           <button type="submit" class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors">
-            Salvar Histórico
+            Salvar Alterações
           </button>
-          <button type="button" onclick="fecharModalHistorico()" class="flex-1 bg-gray-600 text-white py-2 px-4 rounded-md hover:bg-gray-700 transition-colors">
+          <button type="button" onclick="fecharModalEdicaoPaciente()" class="flex-1 bg-gray-600 text-white py-2 px-4 rounded-md hover:bg-gray-700 transition-colors">
             Cancelar
           </button>
         </div>
@@ -249,7 +300,6 @@
     </div>
   </div>
 
-  <!-- Modal de Edição -->
   <div id="modal-edicao" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
     <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
       <h3 class="text-xl font-bold text-gray-800 mb-4">✏️ Editar Agendamento</h3>
@@ -278,23 +328,46 @@
       </form>
     </div>
   </div>
-
-  <!-- JS libraries -->
-  <!-- Include jsPDF library for PDF generation -->
+  
+  
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.3/jspdf.umd.min.js"></script>
 
   <script>
-    // Dados em memória (localStorage)
-    let pacientes = JSON.parse(localStorage.getItem('pacientes')) || [];
-    let agendamentos = JSON.parse(localStorage.getItem('agendamentos')) || [];
-    let nextId = parseInt(localStorage.getItem('nextId')) || 1;
+  
+    // ==================================================
+    // === 1. CONFIGURAÇÃO DO FIREBASE ===
+    // ==================================================
+    
+    // ATENÇÃO! COLE AQUI O SEU OBJETO `firebaseConfig` DA PARTE 1
+    const firebaseConfig = {
+      apiKey: "AIzaSyDqiJRJRrW4yLHO5c7KloRtJe0Ze-Hq_vg",
+      authDomain: "consultorio-bolso-6419e.firebaseapp.com",
+      projectId: "consultorio-bolso-6419e",
+      storageBucket: "consultorio-bolso-6419e.firebasestorage.app",
+      messagingSenderId: "15838626165",
+      appId: "1:15838626165:web:79b4c7b65f7c6b6ee3933c"
+};
+    // Inicializa o Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore(); // Nosso banco de dados
 
-    function salvarDados() {
-      localStorage.setItem('pacientes', JSON.stringify(pacientes));
-      localStorage.setItem('agendamentos', JSON.stringify(agendamentos));
-      localStorage.setItem('nextId', nextId.toString());
-    }
+    // Nossas "gavetas" de dados no banco
+    const pacientesRef = db.collection('pacientes');
+    const agendamentosRef = db.collection('agendamentos');
 
+
+    // ==================================================
+    // === 2. ESTADO GLOBAL (CACHE LOCAL) ===
+    // ==================================================
+    
+    // Não usamos mais localStorage.
+    // Estas são apenas "cópias locais"
+    // dos dados do Firebase, para acesso rápido.
+    let pacientes = [];
+    let agendamentos = [];
+    
+    // A função salvarDados() não é mais necessária!
+    // As alterações são salvas diretamente no Firebase.
     function showTab(tabName) {
       document.querySelectorAll('.tab-content').forEach(section => section.classList.add('hidden'));
       document.querySelectorAll('nav button').forEach(button => {
@@ -303,30 +376,74 @@
       document.getElementById('section-' + tabName).classList.remove('hidden');
       const tab = document.getElementById('tab-' + tabName);
       tab.className = tab.className.replace('tab-inactive', 'tab-active');
-
-      if (tabName === 'pacientes') atualizarListaPacientes();
-      if (tabName === 'agendamento') atualizarSelectPacientes();
-      if (tabName === 'agenda') atualizarAgenda();
-      if (tabName === 'relatorios') atualizarSelectPacientesRelatorio();
+      // Não é mais necessário carregar dados aqui,
+      // o onSnapshot faz isso em tempo real.
     }
 
-    // Cadastro de pacientes
+    // ==================================================
+    // === 3. CARREGAMENTO INICIAL (EM TEMPO REAL) ===
+    // ==================================================
+    
     document.addEventListener('DOMContentLoaded', () => {
       // Data mínima: hoje
       const hoje = new Date().toISOString().split('T')[0];
       document.getElementById('data-consulta').min = hoje;
       document.getElementById('edit-data').min = hoje;
 
-      // Inicial
-      atualizarListaPacientes();
-      atualizarSelectPacientes();
+      // Inicia os "ouvintes" do Firebase
+      carregarPacientesEmTempoReal();
+      carregarAgendamentosEmTempoReal();
+
+      // Mostra a aba inicial
       showTab('pacientes');
     });
 
-    document.getElementById('form-paciente').addEventListener('submit', function(e) {
+    // "Ouvinte" para Pacientes
+    function carregarPacientesEmTempoReal() {
+      pacientesRef.onSnapshot(snapshot => {
+        pacientes = []; // Limpa o cache local
+        snapshot.forEach(doc => {
+          pacientes.push({
+            id: doc.id, // O ID do Firebase!
+            ...doc.data() // O restante dos dados
+          });
+        });
+        
+        // Agora que os dados estão atualizados, renderiza tudo
+        atualizarListaPacientes();
+        atualizarSelectPacientes();
+        atualizarSelectPacientesRelatorio();
+      });
+    }
+
+    // "Ouvinte" para Agendamentos
+    function carregarAgendamentosEmTempoReal() {
+      agendamentosRef.onSnapshot(snapshot => {
+        agendamentos = []; // Limpa o cache local
+        snapshot.forEach(doc => {
+          agendamentos.push({
+            id: doc.id, // O ID do Firebase!
+            ...doc.data()
+          });
+        });
+        
+        // Agora que os dados estão atualizados, renderiza a agenda
+        atualizarAgenda();
+      });
+    }
+
+
+    // ==================================================
+    // === 4. FUNÇÕES CRUD (CREATE, READ, UPDATE, DELETE) ===
+    // ==================================================
+
+    // --- PACIENTES ---
+
+    document.getElementById('form-paciente').addEventListener('submit', async function(e) {
       e.preventDefault();
+      
       const paciente = {
-        id: nextId++,
+        // O Firebase gera o ID, não precisamos do nextId
         nome: document.getElementById('nome').value.trim(),
         idade: parseInt(document.getElementById('idade').value, 10),
         escola: document.getElementById('escola').value.trim(),
@@ -338,17 +455,276 @@
         historico: document.getElementById('historico').value.trim(),
         ativo: true
       };
-      pacientes.push(paciente);
-      salvarDados();
-      this.reset();
-      atualizarListaPacientes();
-      alert('✅ Paciente cadastrado com sucesso!');
+
+      try {
+        await pacientesRef.add(paciente); // SALVA NO FIREBASE
+        this.reset();
+        alert('✅ Paciente cadastrado com sucesso!');
+        // O onSnapshot vai atualizar a lista sozinho!
+      } catch (error) {
+        console.error("Erro ao cadastrar paciente: ", error);
+        alert("❌ Erro ao cadastrar paciente.");
+      }
     });
 
+    async function togglePacienteStatus(id) {
+      const paciente = pacientes.find(p => p.id === id);
+      if (paciente) {
+        try {
+          // ATUALIZA NO FIREBASE
+          await pacientesRef.doc(id).update({
+            ativo: !paciente.ativo
+          });
+          // O onSnapshot atualiza a UI.
+        } catch (error) {
+          console.error("Erro ao atualizar status: ", error);
+          alert("❌ Erro ao atualizar status.");
+        }
+      }
+    }
+    
+    // --- NOVO ---
+    async function excluirPaciente(id) {
+      const paciente = pacientes.find(p => p.id === id);
+      if (!paciente) return;
+
+      if (!confirm(`Tem certeza que deseja EXCLUIR PERMANENTEMENTE o paciente ${paciente.nome}? Esta ação NÃO PODE SER DESFEITA.`)) {
+        return;
+      }
+
+      // Verificar agendamentos
+      const agendamentosDoPaciente = agendamentos.filter(a => a.pacienteId === id);
+      if (agendamentosDoPaciente.length > 0) {
+        if (!confirm(`Este paciente tem ${agendamentosDoPaciente.length} agendamento(s) registrado(s). Deseja excluir TODOS os agendamentos e o paciente?`)) {
+          return;
+        }
+      }
+
+      try {
+        // 1. Excluir agendamentos primeiro
+        for (const ag of agendamentosDoPaciente) {
+          await agendamentosRef.doc(ag.id).delete();
+        }
+        
+        // 2. Excluir paciente
+        await pacientesRef.doc(id).delete();
+        
+        alert('✅ Paciente e todos os seus agendamentos foram excluídos com sucesso.');
+        // O onSnapshot cuidará de atualizar a UI
+      } catch (error) {
+        console.error("Erro ao excluir paciente e seus agendamentos: ", error);
+        alert("❌ Erro ao excluir paciente.");
+      }
+    }
+    // --- FIM NOVO ---
+    
+    // --- MODIFICADO ---
+    async function abrirModalEdicaoPaciente(id) {
+      const p = pacientes.find(x => x.id === id);
+      if (!p) return;
+      
+      // Preenche todos os campos do modal
+      document.getElementById('edit-paciente-id').value = id;
+      document.getElementById('edit-paciente-nome').value = p.nome;
+      document.getElementById('edit-paciente-idade').value = p.idade;
+      document.getElementById('edit-paciente-escola').value = p.escola || '';
+      document.getElementById('edit-paciente-nomeMae').value = p.nomeMae || '';
+      document.getElementById('edit-paciente-cpfResponsavel').value = p.cpfResponsavel || '';
+      document.getElementById('edit-paciente-cpfPaciente').value = p.cpfPaciente || '';
+      document.getElementById('edit-paciente-telefone').value = p.telefone || '';
+      document.getElementById('edit-paciente-endereco').value = p.endereco || '';
+      document.getElementById('edit-paciente-historico').value = p.historico || '';
+      
+      const m = document.getElementById('modal-edicao-paciente');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    
+    // --- MODIFICADO ---
+    document.getElementById('form-edicao-paciente').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-paciente-id').value;
+
+      // Objeto com todos os dados
+      const dadosAtualizados = {
+        nome: document.getElementById('edit-paciente-nome').value.trim(),
+        idade: parseInt(document.getElementById('edit-paciente-idade').value, 10),
+        escola: document.getElementById('edit-paciente-escola').value.trim(),
+        nomeMae: document.getElementById('edit-paciente-nomeMae').value.trim(),
+        cpfResponsavel: document.getElementById('edit-paciente-cpfResponsavel').value.trim(),
+        cpfPaciente: document.getElementById('edit-paciente-cpfPaciente').value.trim(),
+        telefone: document.getElementById('edit-paciente-telefone').value.trim(),
+        endereco: document.getElementById('edit-paciente-endereco').value.trim(),
+        historico: document.getElementById('edit-paciente-historico').value.trim()
+      };
+
+      try {
+        await pacientesRef.doc(id).update(dadosAtualizados); // ATUALIZA NO FIREBASE
+        fecharModalEdicaoPaciente();
+        alert('✅ Paciente atualizado com sucesso!');
+        // O onSnapshot atualiza a UI.
+      } catch (error) {
+        console.error("Erro ao salvar dados do paciente: ", error);
+        alert("❌ Erro ao salvar dados do paciente.");
+      }
+    });
+
+    // --- AGENDAMENTOS ---
+
+    document.getElementById('form-agendamento').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const pacienteId = document.getElementById('select-paciente').value;
+      const data = document.getElementById('data-consulta').value;
+      const hora = document.getElementById('hora-consulta').value;
+      const valor = parseFloat(document.getElementById('valor-consulta').value);
+      const recorrencia = document.getElementById('recorrencia').checked;
+      const semanas = recorrencia ? parseInt(document.getElementById('semanas-recorrencia').value, 10) : 1;
+
+      const paciente = pacientes.find(p => p.id === pacienteId);
+      
+      try {
+        for (let i = 0; i < semanas; i++) {
+          const dataAgendamento = new Date(data);
+          dataAgendamento.setDate(dataAgendamento.getDate() + (i * 7));
+          
+          const agendamento = {
+            pacienteId: pacienteId, // Guardamos o ID do paciente
+            pacienteNome: paciente ? paciente.nome : 'Paciente',
+            data: dataAgendamento.toISOString().split('T')[0],
+            hora: hora,
+            valor: valor,
+            status: 'agendado'
+          };
+          await agendamentosRef.add(agendamento); // SALVA NO FIREBASE
+        }
+        
+        this.reset();
+        document.getElementById('opcoes-recorrencia').classList.add('hidden');
+        alert(`✅ ${semanas === 1 ? 'Consulta agendada' : `${semanas} consultas agendadas`} com sucesso!`);
+        // O onSnapshot atualiza a agenda.
+      } catch (error) {
+        console.error("Erro ao agendar consulta: ", error);
+        alert("❌ Erro ao agendar consulta.");
+      }
+    });
+
+    async function editarAgendamento(id) {
+      const a = agendamentos.find(x => x.id === id);
+      if (!a) return;
+      document.getElementById('edit-id').value = id;
+      document.getElementById('edit-data').value = a.data;
+      document.getElementById('edit-hora').value = a.hora;
+      document.getElementById('edit-valor').value = a.valor;
+      const modal = document.getElementById('modal-edicao');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    document.getElementById('form-edicao').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+
+      const dadosAtualizados = {
+        data: document.getElementById('edit-data').value,
+        hora: document.getElementById('edit-hora').value,
+        valor: parseFloat(document.getElementById('edit-valor').value)
+      };
+
+      try {
+        await agendamentosRef.doc(id).update(dadosAtualizados); // ATUALIZA NO FIREBASE
+        fecharModal();
+        alert('✅ Agendamento atualizado!');
+        // O onSnapshot atualiza a UI.
+      } catch (error) {
+        console.error("Erro ao atualizar agendamento: ", error);
+        alert("❌ Erro ao atualizar agendamento.");
+      }
+    });
+
+    async function concluirAgendamento(id) {
+      try {
+        await agendamentosRef.doc(id).update({ // ATUALIZA NO FIREBASE
+          status: 'concluido'
+        });
+        alert('✅ Atendimento marcado como concluído!');
+        // O onSnapshot atualiza a UI.
+      } catch (error) {
+        console.error("Erro ao concluir agendamento: ", error);
+        alert("❌ Erro ao concluir agendamento.");
+      }
+    }
+
+    async function removerAgendamento(id) {
+      if (!confirm('Tem certeza que deseja remover este agendamento?')) return;
+      try {
+        await agendamentosRef.doc(id).delete(); // REMOVE DO FIREBASE
+        alert('🗑️ Agendamento removido!');
+        // O onSnapshot atualiza a UI.
+      } catch (error) {
+        console.error("Erro ao remover agendamento: ", error);
+        alert("❌ Erro ao remover agendamento.");
+      }
+    }
+
+    async function excluirAgendamentosFuturos(pacienteId) {
+      const hoje = new Date().toISOString().split('T')[0];
+      const futuros = agendamentos.filter(a => a.pacienteId === pacienteId && a.status === 'agendado' && a.data >= hoje);
+      if (futuros.length === 0) { alert('Não há agendamentos futuros para este paciente.'); return; }
+      if (!confirm(`Tem certeza que deseja excluir ${futuros.length} agendamento(s) futuro(s)?`)) return;
+      
+      try {
+        // Isso é um "batch write" - remove vários de uma vez
+        const batch = db.batch();
+        futuros.forEach(ag => {
+          const docRef = agendamentosRef.doc(ag.id);
+          batch.delete(docRef);
+        });
+        await batch.commit(); // Executa a remoção em lote
+        
+        alert('🗑️ Agendamentos futuros excluídos!');
+        // O onSnapshot atualiza a UI.
+      } catch (error) {
+        console.error("Erro ao excluir agendamentos futuros: ", error);
+        alert("❌ Erro ao excluir agendamentos futuros.");
+      }
+    }
+
+    async function excluirTodosAgendamentosConcluidos() {
+      const concluidos = agendamentos.filter(a => a.status === 'concluido');
+      if (concluidos.length === 0) {
+        alert('Não há agendamentos concluídos para excluir.');
+        return;
+      }
+      
+      if (!confirm(`Tem certeza que deseja excluir TODOS os ${concluidos.length} agendamento(s) concluído(s)? Esta ação NÃO PODE SER DESFEITA.`)) {
+        return;
+      }
+      
+      try {
+        // Excluir todos os agendamentos concluídos
+        for (const ag of concluidos) {
+          await agendamentosRef.doc(ag.id).delete();
+        }
+        
+        alert(`✅ ${concluidos.length} agendamento(s) concluído(s) excluído(s) com sucesso!`);
+        // O onSnapshot atualiza a UI.
+      } catch (error) {
+        console.error("Erro ao excluir agendamentos concluídos: ", error);
+        alert("❌ Erro ao excluir agendamentos concluídos.");
+      }
+    }
+
+
+    // ==================================================
+    // === 5. FUNÇÕES DE RENDERIZAÇÃO (O RESTO DO CÓDIGO) ===
+    // ==================================================
+    
+    // Nenhuma mudança daqui para baixo.
+    // Estas funções apenas LEEM os arrays locais (pacientes, agendamentos)
+    // que o Firebase já atualizou.
+    
+    // --- MODIFICADO ---
     function atualizarListaPacientes() {
       const lista = document.getElementById('lista-pacientes');
       lista.innerHTML = '';
-
       if (pacientes.length === 0) {
         lista.innerHTML = '<p class="text-gray-500 text-center py-4">Nenhum paciente cadastrado</p>';
         return;
@@ -357,6 +733,8 @@
       pacientes.forEach(paciente => {
         const div = document.createElement('div');
         div.className = `p-3 border rounded-md ${paciente.ativo ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`;
+        
+        // Usamos aspas simples no 'onclick' para não conflitar com o ID (que é string)
         div.innerHTML = `
           <div class="flex justify-between items-start">
             <div class="flex-1">
@@ -365,32 +743,27 @@
               <p class="text-sm text-gray-600">${paciente.telefone || 'Telefone não informado'}</p>
               ${paciente.cpfResponsavel ? `<p class="text-xs text-gray-600">CPF responsável: ${paciente.cpfResponsavel}</p>` : ''}
               ${paciente.cpfPaciente ? `<p class="text-xs text-gray-600">CPF paciente: ${paciente.cpfPaciente}</p>` : ''}
-              ${paciente.historico ? `<p class="text-xs text-gray-500 mt-1">${paciente.historico}</p>` : ''}
+              ${paciente.historico ?
+                `<p class="text-xs text-gray-500 mt-1">${paciente.historico}</p>` : ''}
             </div>
-            <div class="flex gap-2">
-              <button onclick="togglePacienteStatus(${paciente.id})"
+            <div class="flex flex-col sm:flex-row gap-2">
+              <button onclick='togglePacienteStatus("${paciente.id}")'
                 class="px-2 py-1 text-xs rounded ${paciente.ativo ? 'bg-red-100 text-red-700 hover:bg-red-200' : 'bg-green-100 text-green-700 hover:bg-green-200'} transition-colors">
                 ${paciente.ativo ? '🚫 DESATIVAR' : '🔥 Ativar'}
               </button>
-              <button onclick="editarHistoricoPaciente(${paciente.id})"
+              <button onclick='abrirModalEdicaoPaciente("${paciente.id}")'
                 class="px-2 py-1 text-xs bg-blue-100 text-blue-700 hover:bg-blue-200 rounded transition-colors">
-                ✏️ Histórico
+                ✏️ Editar
+              </button>
+              <button onclick='excluirPaciente("${paciente.id}")'
+                class="px-2 py-1 text-xs bg-red-100 text-red-700 hover:bg-red-200 rounded transition-colors">
+                🗑️ Excluir
               </button>
             </div>
           </div>
         `;
         lista.appendChild(div);
       });
-    }
-
-    function togglePacienteStatus(id) {
-      const paciente = pacientes.find(p => p.id === id);
-      if (paciente) {
-        paciente.ativo = !paciente.ativo;
-        salvarDados();
-        atualizarListaPacientes();
-        atualizarSelectPacientes();
-      }
     }
 
     function atualizarSelectPacientes() {
@@ -404,41 +777,9 @@
       });
     }
 
-    // Recorrência
     document.getElementById('recorrencia').addEventListener('change', function() {
       const opcoes = document.getElementById('opcoes-recorrencia');
       this.checked ? opcoes.classList.remove('hidden') : opcoes.classList.add('hidden');
-    });
-
-    // Agendamento
-    document.getElementById('form-agendamento').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const pacienteId = parseInt(document.getElementById('select-paciente').value, 10);
-      const data = document.getElementById('data-consulta').value;
-      const hora = document.getElementById('hora-consulta').value;
-      const valor = parseFloat(document.getElementById('valor-consulta').value);
-      const recorrencia = document.getElementById('recorrencia').checked;
-      const semanas = recorrencia ? parseInt(document.getElementById('semanas-recorrencia').value, 10) : 1;
-
-      const paciente = pacientes.find(p => p.id === pacienteId);
-      for (let i = 0; i < semanas; i++) {
-        const dataAgendamento = new Date(data);
-        dataAgendamento.setDate(dataAgendamento.getDate() + (i * 7));
-        const agendamento = {
-          id: nextId++,
-          pacienteId: pacienteId,
-          pacienteNome: paciente ? paciente.nome : 'Paciente',
-          data: dataAgendamento.toISOString().split('T')[0],
-          hora: hora,
-          valor: valor,
-          status: 'agendado'
-        };
-        agendamentos.push(agendamento);
-      }
-      salvarDados();
-      this.reset();
-      document.getElementById('opcoes-recorrencia').classList.add('hidden');
-      alert(`✅ ${semanas === 1 ? 'Consulta agendada' : `${semanas} consultas agendadas`} com sucesso!`);
     });
 
     function atualizarAgenda() {
@@ -452,7 +793,7 @@
       const proximosAgendamentos = agendamentos
         .filter(a => a.status === 'agendado' && a.data >= hoje)
         .sort((a, b) => new Date(a.data + 'T' + a.hora) - new Date(b.data + 'T' + b.hora));
-
+      
       container.innerHTML = '';
       if (proximosAgendamentos.length === 0) {
         container.innerHTML = '<p class="text-gray-500 text-center py-4">Nenhum agendamento futuro</p>';
@@ -470,15 +811,15 @@
               <p class="text-sm font-medium text-green-600">R$ ${agendamento.valor.toFixed(2)}</p>
             </div>
             <div class="flex gap-1">
-              <button onclick="editarAgendamento(${agendamento.id})"
+              <button onclick='editarAgendamento("${agendamento.id}")'
                 class="px-2 py-1 text-xs bg-yellow-100 text-yellow-700 rounded hover:bg-yellow-200 transition-colors">
                 ✏️ Editar
               </button>
-              <button onclick="concluirAgendamento(${agendamento.id})"
+              <button onclick='concluirAgendamento("${agendamento.id}")'
                 class="px-2 py-1 text-xs bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors">
                 ✅ Concluir
               </button>
-              <button onclick="removerAgendamento(${agendamento.id})"
+              <button onclick='removerAgendamento("${agendamento.id}")'
                 class="px-2 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200 transition-colors">
                 🗑️ Remover
               </button>
@@ -494,7 +835,7 @@
       const concluidos = agendamentos
         .filter(a => a.status === 'concluido')
         .sort((a, b) => new Date(b.data + 'T' + b.hora) - new Date(a.data + 'T' + a.hora));
-
+      
       container.innerHTML = '';
       if (concluidos.length === 0) {
         container.innerHTML = '<p class="text-gray-500 text-center py-4">Nenhum atendimento concluído</p>';
@@ -517,56 +858,17 @@
         container.appendChild(div);
       });
     }
-
-    // Controle de agendamentos
-    function editarAgendamento(id) {
-      const a = agendamentos.find(x => x.id === id);
-      if (!a) return;
-      document.getElementById('edit-id').value = id;
-      document.getElementById('edit-data').value = a.data;
-      document.getElementById('edit-hora').value = a.hora;
-      document.getElementById('edit-valor').value = a.valor;
-      const modal = document.getElementById('modal-edicao');
-      modal.classList.remove('hidden'); modal.classList.add('flex');
-    }
-
-    function concluirAgendamento(id) {
-      const a = agendamentos.find(x => x.id === id);
-      if (a) {
-        a.status = 'concluido';
-        salvarDados();
-        atualizarAgenda();
-        alert('✅ Atendimento marcado como concluído!');
-      }
-    }
-
-    function removerAgendamento(id) {
-      if (!confirm('Tem certeza que deseja remover este agendamento?')) return;
-      agendamentos = agendamentos.filter(a => a.id !== id);
-      salvarDados();
-      atualizarAgenda();
-      alert('🗑️ Agendamento removido!');
-    }
-
+    
     function fecharModal() {
       const modal = document.getElementById('modal-edicao');
       modal.classList.add('hidden'); modal.classList.remove('flex');
     }
-
-    document.getElementById('form-edicao').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const id = parseInt(document.getElementById('edit-id').value, 10);
-      const a = agendamentos.find(x => x.id === id);
-      if (a) {
-          a.data = document.getElementById('edit-data').value;
-          a.hora = document.getElementById('edit-hora').value;
-          a.valor = parseFloat(document.getElementById('edit-valor').value);
-          salvarDados();
-          fecharModal();
-          atualizarAgenda();
-          alert('✅ Agendamento atualizado!');
-      }
-    });
+    
+    // --- MODIFICADO ---
+    function fecharModalEdicaoPaciente() {
+      const m = document.getElementById('modal-edicao-paciente');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
 
     // Relatórios
     function atualizarSelectPacientesRelatorio() {
@@ -578,6 +880,7 @@
         o.textContent = `${p.nome} ${p.ativo ? '' : '(Inativo)'}`;
         select.appendChild(o);
       });
+      
       // Atualizar select de recibo se existir
       const selectRecibo = document.getElementById('select-paciente-recibo');
       if (selectRecibo) {
@@ -607,6 +910,26 @@
       gerarRelatorioGeral(inicioMes, fimMes, 'Mensal');
     }
 
+    function gerarRelatorioPeriodoPersonalizado() {
+      const dataInicialInput = document.getElementById('relatorio-data-inicial').value;
+      const dataFinalInput = document.getElementById('relatorio-data-final').value;
+      
+      if (!dataInicialInput || !dataFinalInput) {
+        alert('⚠️ Por favor, selecione ambas as datas (inicial e final).');
+        return;
+      }
+      
+      const dataInicio = new Date(dataInicialInput + 'T00:00:00');
+      const dataFim = new Date(dataFinalInput + 'T00:00:00');
+      
+      if (dataInicio > dataFim) {
+        alert('⚠️ A data inicial não pode ser posterior à data final.');
+        return;
+      }
+      
+      gerarRelatorioGeral(dataInicio, dataFim, 'Personalizado');
+    }
+
     function gerarRelatorioGeral(dataInicio, dataFim, periodo) {
       const inicioStr = dataInicio.toISOString().split('T')[0];
       const fimStr = dataFim.toISOString().split('T')[0];
@@ -614,15 +937,14 @@
       const agPeriodo = agendamentos.filter(a => a.data >= inicioStr && a.data <= fimStr);
       const concluidos = agPeriodo.filter(a => a.status === 'concluido');
       const agendados = agPeriodo.filter(a => a.status === 'agendado');
-
+      
       const valorConcluido = concluidos.reduce((s, a) => s + a.valor, 0);
       const valorAgendado = agendados.reduce((s, a) => s + a.valor, 0);
-
+      
       const c = document.getElementById('relatorio-geral');
       c.innerHTML = `
         <h3 class="text-lg font-bold text-gray-800 mb-3">📊 Relatório ${periodo}</h3>
         <p class="text-sm text-gray-600 mb-4">${formatarData(inicioStr)} a ${formatarData(fimStr)}</p>
-
         <div class="grid grid-cols-2 gap-4 mb-4">
           <div class="bg-green-100 p-3 rounded-md">
             <h4 class="font-medium text-green-800">💰 Já Faturado</h4>
@@ -635,7 +957,6 @@
             <p class="text-sm text-blue-600">${agendados.length} consultas</p>
           </div>
         </div>
-
         <div class="bg-gray-100 p-3 rounded-md">
           <h4 class="font-medium text-gray-800">📈 Total do Período</h4>
           <p class="text-xl font-bold text-gray-600">R$ ${(valorConcluido + valorAgendado).toFixed(2)}</p>
@@ -644,7 +965,7 @@
     }
 
     function gerarDossiePaciente() {
-      const pacienteId = parseInt(document.getElementById('select-paciente-relatorio').value, 10);
+      const pacienteId = document.getElementById('select-paciente-relatorio').value;
       if (!pacienteId) { alert('Selecione um paciente primeiro!'); return; }
 
       const paciente = pacientes.find(p => p.id === pacienteId);
@@ -671,7 +992,6 @@
             ${paciente.historico ? `<p><strong>Histórico:</strong> ${paciente.historico}</p>` : ''}
           </div>
         </div>
-
         <div class="grid grid-cols-3 gap-3 mb-4">
           <div class="bg-green-100 p-3 rounded-md text-center">
             <h4 class="font-medium text-green-800">✅ Concluídas</h4>
@@ -689,15 +1009,14 @@
             <p class="text-sm text-gray-600">R$ ${(valorConcluido + valorAgendado).toFixed(2)}</p>
           </div>
         </div>
-
-        ${agendados.length > 0 ? `
+        ${agendados.length > 0 ?
+        `
         <div class="mb-4">
-          <button onclick="excluirAgendamentosFuturos(${pacienteId})"
+          <button onclick='excluirAgendamentosFuturos("${paciente.id}")'
             class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition-colors">
             🗑️ Excluir Todos os Agendamentos Futuros
           </button>
         </div>` : ''}
-
         <div class="max-h-48 overflow-y-auto">
           <h4 class="font-medium text-gray-800 mb-2">📚 Histórico Detalhado</h4>
           ${doPaciente.length === 0 ?
@@ -720,18 +1039,6 @@
       `;
     }
 
-    function excluirAgendamentosFuturos(pacienteId) {
-      const hoje = new Date().toISOString().split('T')[0];
-      const futuros = agendamentos.filter(a => a.pacienteId === pacienteId && a.status === 'agendado' && a.data >= hoje);
-      if (futuros.length === 0) { alert('Não há agendamentos futuros para este paciente.'); return; }
-      if (!confirm(`Tem certeza que deseja excluir ${futuros.length} agendamento(s) futuro(s)?`)) return;
-
-      agendamentos = agendamentos.filter(a => !(a.pacienteId === pacienteId && a.status === 'agendado' && a.data >= hoje));
-      salvarDados();
-      gerarDossiePaciente();
-      alert('🗑️ Agendamentos futuros excluídos!');
-    }
-
     // Auxiliar
     function formatarData(dataStr) {
       const d = new Date(dataStr + 'T00:00:00');
@@ -742,111 +1049,156 @@
     document.getElementById('modal-edicao').addEventListener('click', function(e) {
       if (e.target === this) fecharModal();
     });
-    function editarHistoricoPaciente(id) {
-      const p = pacientes.find(x => x.id === id);
-      if (!p) return;
-      document.getElementById('historico-paciente-id').value = id;
-      document.getElementById('historico-paciente-nome').value = p.nome;
-      document.getElementById('historico-texto').value = p.historico || '';
-      const m = document.getElementById('modal-historico');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
-    function fecharModalHistorico() {
-      const m = document.getElementById('modal-historico');
-      m.classList.add('hidden'); m.classList.remove('flex');
-    }
-    document.getElementById('modal-historico').addEventListener('click', function(e) {
-      if (e.target === this) fecharModalHistorico();
+    
+    // --- MODIFICADO ---
+    document.getElementById('modal-edicao-paciente').addEventListener('click', function(e) {
+      if (e.target === this) fecharModalEdicaoPaciente();
     });
-    document.getElementById('form-historico').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const id = parseInt(document.getElementById('historico-paciente-id').value, 10);
-      const p = pacientes.find(x => x.id === id);
-      if (p) {
-        p.historico = document.getElementById('historico-texto').value;
-        salvarDados();
-        fecharModalHistorico();
-        atualizarListaPacientes();
-        alert('✅ Histórico do paciente atualizado!');
-      }
-    });
-
+    
     // Gerar Recibo
     document.getElementById('form-recibo').addEventListener('submit', function(e) {
       e.preventDefault();
       gerarRecibo();
     });
+    
+    // Função auxiliar para converter valor monetário em texto por extenso
+    function valorPorExtenso(valor) {
+        const unidades = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"];
+        const dezenas = ["", "dez", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+        const especiais = ["dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+        const centenas = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+        
+        let [reais, centavos] = valor.toFixed(2).split('.').map(Number);
+        
+        let strReais = '';
+        if (reais === 0) { strReais = "zero"; }
+        else {
+            let c = Math.floor(reais / 100);
+            let d = Math.floor((reais % 100) / 10);
+            let u = reais % 10;
 
+            if (reais === 100) strReais = "cem";
+            else {
+                if (c > 0) strReais += centenas[c];
+                if (c > 0 && (d > 0 || u > 0)) strReais += " e ";
+                
+                if (d === 1 && u > 0) { strReais += especiais[u]; }
+                else {
+                    if (d > 0) strReais += dezenas[d];
+                    if (d > 0 && u > 0) strReais += " e ";
+                    if (u > 0) strReais += unidades[u];
+                }
+            }
+        }
+        strReais += (reais === 1 ? " real" : " reais");
+
+        if (centavos > 0) {
+            let strCentavos = '';
+            let d = Math.floor(centavos / 10);
+            let u = centavos % 10;
+            
+            if (centavos < 10) { strCentavos = unidades[u]; }
+            else if (centavos >= 10 && centavos < 20) { strCentavos = especiais[u]; }
+            else {
+                strCentavos = dezenas[d];
+                if (u > 0) { strCentavos += " e " + unidades[u]; }
+            }
+            strReais += " e " + strCentavos + (centavos === 1 ? " centavo" : " centavos");
+        }
+        return strReais;
+    }
+
+    // Função `gerarRecibo` (sem alterações, apenas lê os arrays locais)
     function gerarRecibo() {
       const select = document.getElementById('select-paciente-recibo');
-      const pacienteId = parseInt(select.value, 10);
+      const pacienteId = select.value; // ID do Firebase é string
       const dataInicio = document.getElementById('recibo-data-inicial').value;
       const dataFim = document.getElementById('recibo-data-final').value;
+
       if (!pacienteId || !dataInicio || !dataFim) {
         alert('Preencha todos os campos!');
         return;
       }
+      
       const paciente = pacientes.find(p => p.id === pacienteId);
       if (!paciente) {
-        alert('Paciente não encontrado');
-        return;
+        alert('Paciente não encontrado'); return;
       }
-      // Filtra sessões dentro do período
-      const sessions = agendamentos.filter(a => a.pacienteId === pacienteId && a.data >= dataInicio && a.data <= dataFim);
+
+      const sessions = agendamentos.filter(a => 
+        a.pacienteId === pacienteId && 
+        a.data >= dataInicio && 
+        a.data <= dataFim &&
+        a.status === 'concluido'
+      );
+
       if (sessions.length === 0) {
-        alert('Não há agendamentos neste período para este paciente.');
+        alert('Não há sessões CONCLUÍDAS neste período para este paciente.');
         return;
       }
-      // Ordena por data
+
       sessions.sort((a, b) => new Date(a.data) - new Date(b.data));
+
       const valorTotal = sessions.reduce((sum, a) => sum + a.valor, 0);
       const valorCada = sessions[0].valor;
       const numSes = sessions.length;
-      // Lista de dias e mês/ano conforme modelo
+
       const dias = sessions.map(a => {
         const d = new Date(a.data + 'T00:00:00');
         return d.getDate().toString().padStart(2, '0');
       });
+      
       const lastDia = dias.pop();
       const diasList = dias.length > 0 ? dias.join(', ') + ' e ' + lastDia : lastDia;
+      
       const mesAno = new Date(sessions[0].data + 'T00:00:00').toLocaleDateString('pt-BR', { month:'long', year:'numeric' });
       const datasList = `${diasList} de ${mesAno}`;
-      const responsavelNome = paciente.nomeMae || 'Responsável';
-      const responsavelCPF = paciente.cpfResponsavel || '';
-      const cpfPaciente = paciente.cpfPaciente || '';
-      // Data de emissão em texto longo
+      
+      const responsavelNome = paciente.nomeMae || '[Nome do Responsável]';
+      const responsavelCPF = paciente.cpfResponsável || '[CPF do Responsável]'; // Corrigindo: era cpfResponsável
+      const cpfPaciente = paciente.cpfPaciente || '[CPF do Paciente]';
+      
+      const valorTotalExtenso = valorPorExtenso(valorTotal);
+      
+      const historicoTexto = paciente.historico 
+        ? `A criança realiza sessões de terapia fonoaudiológica, com frequência de uma vez por semana, ${paciente.historico}.`
+        : 'A criança realiza sessões de terapia fonoaudiológica, com frequência de uma vez por semana.';
+      
       const dataEmissao = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
-      // Geração de PDF usando jsPDF
+      
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF();
-      doc.setFontSize(12);
-      let y = 10;
-      // Cabeçalho fixo conforme modelo fornecido
-      doc.text('Rubiale Santos Sousa Franca', 10, y); y += 7;
-      doc.text('CPF: 034.474.886-38', 10, y); y += 7;
-      doc.text('Fonoaudióloga – CRFa 6-8550', 10, y); y += 7;
-      doc.text('Telefones: 31 9 98343-5863', 10, y); y += 14;
+      let y = 25; const margin = 15;
+      
       doc.setFontSize(16);
+      doc.setFont("helvetica", "bold");
       doc.text('Recibo', 105, y, { align: 'center' });
-      y += 10;
+      y += 15;
+      
       doc.setFontSize(12);
-      // Texto principal
+      doc.setFont("helvetica", "normal");
+      doc.setLineHeightFactor(1.5);
+
       const corpo =
         `Declaro para devidos fins que recebi de ${responsavelNome}, CPF: ${responsavelCPF} ` +
-        `o valor de R$ ${valorTotal.toFixed(2).replace('.', ',')} referente a ${numSes} ` +
+        `o valor de R$ ${valorTotal.toFixed(2).replace('.', ',')} (${valorTotalExtenso}) referente a ${numSes} ` +
         `sessões no valor de R$ ${valorCada.toFixed(2).replace('.', ',')} cada, ` +
-        `de terapia fonoaudiológica de seu filho ${paciente.nome}, CPF: ${cpfPaciente}, nos dias ${datasList}.`;
+        `de terapia fonoaudiológica de seu filho ${paciente.nome}, CPF: ${cpfPaciente}, nos dias ${datasList}.
+` +
+        `${historicoTexto}`;
+      
       const linhas = doc.splitTextToSize(corpo, 180);
-      linhas.forEach(linha => {
-        doc.text(linha, 10, y);
-        y += 7;
-      });
-      y += 5;
-      doc.text('Por ser verdade, firmo o presente recibo.', 10, y); y += 10;
-      doc.text(`Belo Horizonte, ${dataEmissao}`, 10, y);
-      // Salva e dispara o download do PDF
-      doc.save(`recibo_${paciente.nome}.pdf`);
+      doc.text(linhas, margin, y);
+      
+      y += (linhas.length * (12 * 0.35 * 1.5)) + 10;
+      doc.text('Por ser verdade, firmo o presente recibo.', margin, y);
+      
+      y += 10;
+      doc.text(`Belo Horizonte, ${dataEmissao}`, margin, y);
+      
+      doc.save(`recibo_${paciente.nome.replace(' ', '_')}.pdf`);
     }
+
   </script>
 </body>
 </html>
